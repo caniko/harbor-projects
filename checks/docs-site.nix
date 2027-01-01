@@ -31,12 +31,19 @@
     configPath = ../templates/default/docs/book.toml;
     src = templateDocs;
   };
+  # Consumers such as harbor-meta import lib/docs.nix with only
+  # packageTests and metaDevShell; keep that call contract working.
+  directImport = import ../lib/docs.nix {
+    packageTests = {};
+    metaDevShell = {};
+  };
 in
-  pkgs.runCommand "harbor-projects-docs-site" {} ''
-    test -e ${docsSite.docs}
-    test -e ${docsSite.site}
-    test -e ${docsSite.checks.docs}
-    test -e ${docsSite.checks.docs-summary}
-    test -e ${docsSite.checks.docs-site}
-    touch "$out"
-  ''
+  assert builtins.isFunction directImport.mkDocsDevShell;
+    pkgs.runCommand "harbor-projects-docs-site" {} ''
+      test -e ${docsSite.docs}
+      test -e ${docsSite.site}
+      test -e ${docsSite.checks.docs}
+      test -e ${docsSite.checks.docs-summary}
+      test -e ${docsSite.checks.docs-site}
+      touch "$out"
+    ''
