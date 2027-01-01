@@ -1,6 +1,7 @@
 {
   packageTests,
   metaDevShell,
+  mkSummaryCheck,
 }: rec {
   # Opinionated book.toml text. Mirrors the harbor-rs docs setup: coal dark
   # theme, site-url for the merged /docs/ mount, edit links to trunk.
@@ -85,9 +86,10 @@
     appSource ? null,
     appDir ? "app",
     acceptance ? null,
+    brokerCss ? null,
   }: let
     site = projectSiteLib.mkProjectSite {
-      inherit pname version domain configPath staticPaths;
+      inherit pname version domain configPath staticPaths brokerCss;
       docsPackage = docs;
     };
   in
@@ -114,6 +116,71 @@
             '';
           };
         });
+
+  # One-call documentation site: mdBook build, plinth landing + /docs/ merge,
+  # and the checks CI and the deployment domain rely on. Consumers wire
+  # `docs` and `site` into packages and `checks` into `nix flake check`.
+  # `docsSite` requires a landing page linked to `docsLink`; the domain check
+  # fails when `.domains` does not match the project domain.
+  mkDocsSite = {
+    pkgs,
+    projectSiteLib,
+    pname,
+    domain,
+    configPath,
+    src,
+    staticPaths ? [],
+    bookToml ? null,
+    version ? "0.1.0",
+    docsPname ? "${pname}-docs",
+    sitePname ? "${pname}-site",
+    brokerCss ? null,
+    appSource ? null,
+    appDir ? "app",
+    acceptance ? null,
+    docsLink ? "/docs/",
+  }: let
+    docs = mkDocs {
+      inherit pkgs src bookToml version;
+      pname = docsPname;
+    };
+    site = mkSite {
+      inherit
+        pkgs
+        projectSiteLib
+        domain
+        configPath
+        staticPaths
+        docs
+        version
+        brokerCss
+        appSource
+        appDir
+        acceptance
+        ;
+      pname = sitePname;
+    };
+    summary = mkSummaryCheck {
+      inherit pkgs src;
+      name = "${docsPname}-summary";
+    };
+    docsSiteCheck = pkgs.runCommand "${sitePname}-docs" {} ''
+      test -s ${site}/index.html
+      test -s ${site}/docs/index.html
+      ls ${site}/docs/book*.js >/dev/null
+      ls ${site}/docs/searchindex*.js >/dev/null
+      grep -qx ${pkgs.lib.escapeShellArg domain} ${site}/.domains
+      grep -q ${pkgs.lib.escapeShellArg ''href="${docsLink}"''} ${site}/index.html
+      touch "$out"
+    '';
+  in {
+    inherit docs site;
+    checks = {
+      docs = docs;
+      docs-summary = summary;
+      docs-site = docsSiteCheck;
+    };
+  };
 
   # Docs dev shell. plinthProject comes from the consumer's plinth input;
   # harbor-projects deliberately does not pin plinth itself.

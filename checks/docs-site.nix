@@ -1,0 +1,36 @@
+{
+  pkgs,
+  harbor,
+}: let
+  templateDocs = ../templates/default/docs;
+  landing = pkgs.runCommand "docs-site-fixture-landing" {} ''
+    mkdir -p "$out"
+    printf '<a href="/docs/">Docs</a>\n' > "$out/index.html"
+  '';
+  projectSiteLib.mkProjectSite = {
+    domain,
+    docsPackage,
+    ...
+  }:
+    pkgs.runCommand "docs-site-fixture-site" {} ''
+      mkdir -p "$out/docs"
+      cp ${landing}/index.html "$out/index.html"
+      cp -r --no-preserve=mode ${docsPackage}/. "$out/docs/"
+      printf '%s\n' ${pkgs.lib.escapeShellArg domain} > "$out/.domains"
+    '';
+  docsSite = harbor.mkDocsSite {
+    inherit pkgs projectSiteLib;
+    pname = "fixture";
+    domain = "fixture.invalid";
+    configPath = ../templates/default/docs/book.toml;
+    src = templateDocs;
+  };
+in
+  pkgs.runCommand "harbor-projects-docs-site" {} ''
+    test -e ${docsSite.docs}
+    test -e ${docsSite.site}
+    test -e ${docsSite.checks.docs}
+    test -e ${docsSite.checks.docs-summary}
+    test -e ${docsSite.checks.docs-site}
+    touch "$out"
+  ''
