@@ -1,12 +1,13 @@
 {harbor-meta, ...}: rec {
   packageTests = harbor-meta.lib.packageTests;
   timezone = harbor-meta.lib.timezone;
+  checks = import ./checks.nix {};
   docs = import ./docs.nix {
     inherit packageTests;
     metaDevShell = harbor-meta.lib.devShell;
+    inherit (checks) mkSummaryCheck;
   };
-  checks = import ./checks.nix {};
 
-  inherit (docs) mkBookToml mkDocs mkSite mkDocsDevShell;
+  inherit (docs) mkBookToml mkDocs mkSite mkDocsSite mkDocsDevShell;
   inherit (checks) mkSummaryCheck mkWebsiteMarkers;
 }

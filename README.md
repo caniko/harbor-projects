@@ -57,9 +57,10 @@ nix flake init -t github:caniko/harbor-projects
 - `mkDocs { pkgs, src, bookToml ?, pname ?, version ? }` — `mdbook build`
   derivation; `$out` is the built book. Pass `bookToml` (a store path) to
   override the consumer's `docs/book.toml`.
-- `mkSite { projectSiteLib, domain, configPath, staticPaths ?, docs, pname ?, version ?, pkgs ?, appSource ?, appDir ?, acceptance ? }` —
+- `mkSite { projectSiteLib, domain, configPath, staticPaths ?, docs, pname ?, version ?, pkgs ?, appSource ?, appDir ?, acceptance ?, brokerCss ? }` —
   thin wrapper over `mkProjectSite { docsPackage = docs; }` so the built book
-  lands at `$out/docs/`. Pass `pkgs` + `appSource` (built web root,
+  lands at `$out/docs/`. Pass `brokerCss` (a `theme.css` file or directory)
+  when the landing page uses a theme-broker stylesheet. Pass `pkgs` + `appSource` (built web root,
   `index.html` at top) to also embed the app at `$out/<appDir>/`
   (default `app`, so landing CTAs point at `/app`). The bundle must emit
   subpath-safe URLs — for Dioxus, build it with `Dioxus.toml`
@@ -76,6 +77,13 @@ nix flake init -t github:caniko/harbor-projects
   must add an artifact-bound acceptance runner when updating this library.
   `packageTests.mkArtifactVerifier { inherit pkgs; }` provides a read-only local
   and HTTP identity verifier for deployment hooks.
+- `mkDocsSite { pkgs, projectSiteLib, pname, domain, configPath, src, staticPaths ?, bookToml ?, version ?, docsPname ?, sitePname ?, brokerCss ?, appSource ?, appDir ?, acceptance ?, docsLink ? }` —
+  builds the mdBook book and the plinth site with the book at `/docs/`, and
+  returns `{ docs, site, checks }`. `checks` contains `docs` (the book build),
+  `docs-summary` (every page reachable from `SUMMARY.md`) and `docs-site`
+  (landing page, `/docs/` mount, book assets, exact `.domains` match and a
+  landing link to `/docs/`). Wire `docs`/`site` into packages and `checks`
+  into `nix flake check` for CI and domain validation.
 - `mkWebsiteMarkers { pkgs, website, title, appRoute ?, sections ?, extraGreps ?, name ? }` —
   fails when the built site's `index.html` misses the title, the
   `href="<appRoute>"` funnel link, or the rendered section markers
