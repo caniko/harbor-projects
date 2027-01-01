@@ -88,10 +88,17 @@
     acceptance ? null,
     brokerCss ? null,
   }: let
-    site = projectSiteLib.mkProjectSite {
-      inherit pname version domain configPath staticPaths brokerCss;
-      docsPackage = docs;
-    };
+    site = projectSiteLib.mkProjectSite (
+      {
+        inherit pname version domain configPath staticPaths;
+        docsPackage = docs;
+      }
+      // (
+        if brokerCss == null
+        then {}
+        else {inherit brokerCss;}
+      )
+    );
   in
     if appSource == null
     then site

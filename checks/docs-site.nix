@@ -7,10 +7,16 @@
     mkdir -p "$out"
     printf '<a href="/docs/">Docs</a>\n' > "$out/index.html"
   '';
+  # The fixture accepts exactly the arguments the older plinth
+  # mkProjectSite takes, so passing an optional brokerCss when it is null
+  # fails evaluation.
   projectSiteLib.mkProjectSite = {
+    pname,
+    version,
     domain,
+    configPath,
+    staticPaths,
     docsPackage,
-    ...
   }:
     pkgs.runCommand "docs-site-fixture-site" {} ''
       mkdir -p "$out/docs"
