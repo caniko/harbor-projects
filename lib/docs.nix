@@ -1,7 +1,7 @@
 {
   packageTests,
   metaDevShell,
-  mkSummaryCheck,
+  mkSummaryCheck ? (import ../checks.nix {}).mkSummaryCheck,
 }: rec {
   # Opinionated book.toml text. Mirrors the harbor-rs docs setup: coal dark
   # theme, site-url for the merged /docs/ mount, edit links to trunk.
